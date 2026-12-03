@@ -20,6 +20,20 @@ views/                  # EJS templates
 public/                 # static assets
 ```
 
+## Request flow
+
+```mermaid
+flowchart LR
+    Client[HTTP client] --> Express[Express app]
+    Express --> Router[DB router]
+    Router --> Guard[Demo authorization middleware]
+    Guard --> Controller[User controller]
+    Controller --> Model[Mongoose user model]
+    Model --> Mongo[(MongoDB)]
+```
+
+`GET /` is a server smoke check. The `/db` routes pass through a demo header check before calling the user controller. This is a local practice application, not an API to expose publicly.
+
 ## Getting Started
 
 1. Install dependencies:
@@ -41,10 +55,18 @@ public/                 # static assets
 |--------|------------|-----------------------|
 | GET    | `/db/:id`  | Get user by id         |
 | POST   | `/db`      | Create user            |
-| PUT    | `/db/:id`  | Update user            |
+| PUT    | `/db/:id`  | Update user (HTTP 200) |
 | DELETE | `/db/:id`  | Delete user            |
 
 > ⚠️ **Note:** `middleware/auth.js` uses a hardcoded header token for demo purposes only — not production-grade auth.
+
+## Verification
+
+```bash
+npm test
+```
+
+The controller tests use a stub model and do not require MongoDB. To exercise the running server after connecting MongoDB, check `GET http://localhost:8002/`.
 
 ## Environment Variables
 See `.env.example`. Never commit a real `.env` file — it is git-ignored.
