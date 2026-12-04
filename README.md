@@ -1,50 +1,37 @@
-# Express Practice API
+# Express + MongoDB CRUD Lab
 
-A small practice REST API built with **Express 5**, **MongoDB/Mongoose**, and **EJS**, used to learn routing, middleware, and MongoDB CRUD operations.
+An Express 5 practice API for following a user record from an HTTP request to MongoDB. It is intended for local learning, not deployment.
 
-## Tech Stack
-- Node.js / Express 5
-- MongoDB with Mongoose (and the native `mongodb` driver)
-- EJS view engine
-- dotenv for configuration
+## Start on your machine
 
-## Project Structure
+1. Install Node.js 20.19 or newer and make a disposable MongoDB database available.
+2. Run `npm ci` in the repository root.
+3. Copy [`.env.example`](.env.example) to `.env`: use `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in Bash. Set `MONGODB_URI` and `DB_NAME` for the disposable database. Keep the real `.env` out of Git.
+4. Run `npm start`. This starts Nodemon and listens on `http://localhost:8002`.
+5. Run `curl http://localhost:8002/` (or `curl.exe` in PowerShell). Expect `server is running`. This checks the HTTP process, not MongoDB readiness. Verify the MongoDB connection in the server log before trying CRUD.
+
+## Request flow
+
+```mermaid
+flowchart LR
+    Client["Local client"] --> App["Express app"]
+    App --> Router["/db router"]
+    Router --> Guard["Demo request guard"]
+    Guard --> Controller["User controller"]
+    Controller --> Model["Mongoose User model"]
+    Model --> Database["Disposable MongoDB"]
 ```
-server.js            # app entry point
-db.connect.js         # MongoDB connection setup
-routes/dbRoute.js      # /db/* CRUD routes
-controllers/userController.js
-middleware/auth.js     # simple header-based auth guard (demo only)
-models/User.js         # Mongoose user schema
-views/                  # EJS templates
-public/                 # static assets
-```
 
-## Getting Started
+| Method and path | Behavior |
+| --- | --- |
+| `GET /` | Returns a plain-text HTTP smoke check. |
+| `POST /db` | Creates a user and returns the record with HTTP 201. |
+| `GET /db/:id` | Finds a user by the record's `id` field, not MongoDB's `_id`. Returns 404 when not found. |
+| `PUT /db/:id` | Updates a matching user with schema validation. The current demo returns HTTP 300 on success, which is a known nonstandard response for an update. |
+| `DELETE /db/:id` | Returns MongoDB's deletion result; inspect `deletedCount` to see whether anything matched. |
 
-1. Install dependencies:
-   ```bash
-   npm install
-   ```
-2. Copy `.env.example` to `.env` and fill in your own MongoDB connection string:
-   ```bash
-   cp .env.example .env
-   ```
-3. Run the server:
-   ```bash
-   npm start
-   ```
-   Server runs on `http://localhost:8002`.
+Start with the [route definitions](routes/dbRoute.js), then follow the [controller](controllers/userController.js) into the [user model](models/User.js). The [server](server.js) loads configuration and mounts the router; the [database module](db.connect.js) manages the MongoDB connection.
 
-## API Routes
-| Method | Route      | Description          |
-|--------|------------|-----------------------|
-| GET    | `/db/:id`  | Get user by id         |
-| POST   | `/db`      | Create user            |
-| PUT    | `/db/:id`  | Update user            |
-| DELETE | `/db/:id`  | Delete user            |
+## Demo boundaries
 
-> ⚠️ **Note:** `middleware/auth.js` uses a hardcoded header token for demo purposes only — not production-grade auth.
-
-## Environment Variables
-See `.env.example`. Never commit a real `.env` file — it is git-ignored.
+The [request guard](middleware/auth.js) uses a fixed demo token. Do not expose this app on the internet, reuse production credentials, or store real user data. The project does not include an automated test script.
