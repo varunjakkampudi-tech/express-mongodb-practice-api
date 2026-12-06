@@ -31,7 +31,7 @@ const updateUser = async (req, res) => {
             { id },
             req.body,
             {
-                new: true,
+                returnDocument: "after",
                 runValidators: true
             }
         );
@@ -40,7 +40,7 @@ const updateUser = async (req, res) => {
             return res.status(404).json({ error: "User not found" });
         }
 
-        res.status(300).json(user);
+        res.status(200).json(user);
     } catch (err) {
         res.status(400).json({ error: err.message });
     }
