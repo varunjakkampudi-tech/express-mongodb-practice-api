@@ -33,7 +33,7 @@ test("update returns HTTP 200 and the persisted user", async () => {
     const res = response();
     await updateUser({ params: { id: "4" }, body }, res);
 
-    assert.deepEqual(query, [{ id: "4" }, body, { new: true, runValidators: true }]);
+    assert.deepEqual(query, [{ id: "4" }, body, { returnDocument: "after", runValidators: true }]);
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.body, persisted);
 });
