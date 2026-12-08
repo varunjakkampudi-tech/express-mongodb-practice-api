@@ -1,30 +1,43 @@
-require("dotenv").config();
-
+const { once } = require("node:events");
 const express = require("express");
 const connectDB = require("./db.connect");
 const dbRoute = require("./routes/dbRoute");
 
-const app = express();
-connectDB();
+const HOST = "127.0.0.1";
+const PORT = 8002;
 
-app.set("view engine", "ejs");
-app.use(express.json());
-app.use(express.static("public"));
-app.use(express.urlencoded({ extended: true }));
-app.use("/db", dbRoute);
+function createApp() {
+    const app = express();
+    app.set("view engine", "ejs");
+    app.use(express.json());
+    app.use(express.static("public"));
+    app.use(express.urlencoded({ extended: true }));
+    app.use("/db", dbRoute);
 
-app.get("/", (req, res) => {
-    res.send("server is running");
-});
+    app.get("/", (req, res) => {
+        res.send("server is running");
+    });
 
-app.listen(8002, () => {
-    console.log("server is running on port 8002");
-});
+    return app;
+}
 
+async function startServer({ connect = connectDB, port = PORT } = {}) {
+    await connect();
+    const listener = createApp().listen(port, HOST);
+    await once(listener, "listening");
+    return listener;
+}
 
-// helment, cors and express-rate-limit
-// multipart, multer
-// morgan - For HTTP request logging, Winston - For application and error logging.
-// pino-http (auto and munal req.log.info )
-// and redact  // never log secrets
-// create stream using fs and pipe to res
+if (require.main === module) {
+    require("dotenv").config({ quiet: true });
+    startServer().then(() => {
+        console.log(`MongoDB connected; open http://${HOST}:${PORT}/`);
+    }).catch(async () => {
+        // The original exception and the URI may contain configuration details.
+        console.error("Could not start the lab. Check the MongoDB settings and loopback port 8002.");
+        await require("mongoose").disconnect().catch(() => {});
+        process.exitCode = 1;
+    });
+}
+
+module.exports = { createApp, startServer };

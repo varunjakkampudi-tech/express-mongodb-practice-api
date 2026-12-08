@@ -7,8 +7,8 @@ An Express 5 practice API for following a user record from an HTTP request to Mo
 1. Install Node.js 20.19 or newer and make a disposable MongoDB database available.
 2. Run `npm ci` in the repository root.
 3. Copy [`.env.example`](.env.example) to `.env`: use `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in Bash. Set `MONGODB_URI` and `DB_NAME` for the disposable database. Keep the real `.env` out of Git.
-4. Run `npm start`. This starts Nodemon and listens on `http://localhost:8002`.
-5. Run `curl http://localhost:8002/` (or `curl.exe` in PowerShell). Expect `server is running`. This checks the HTTP process, not MongoDB readiness. Verify the MongoDB connection in the server log before trying CRUD.
+4. Run `npm start`. Nodemon starts the lab at `http://127.0.0.1:8002` only after the initial MongoDB connection succeeds. It exits the server process if settings are missing or the database is unavailable.
+5. Run `curl http://127.0.0.1:8002/` (or `curl.exe` in PowerShell) and expect `server is running`. This confirms HTTP startup, not ongoing database health.
 
 ## Request flow
 
@@ -39,6 +39,6 @@ The [request guard](middleware/auth.js) uses a fixed demo token. Do not expose t
 ## Regression checks
 
 Run `npm test` to verify that updates return HTTP 200 with the saved user and
-that updating a missing ID returns HTTP 404. These tests stub the database.
+that updating a missing ID returns HTTP 404. These tests stub the database. Startup tests cover database gating and the real local status route.
 For a smoke test with a disposable MongoDB database, exercise the running
 `PUT /db/:id` route with a synthetic user and confirm its update via GET.

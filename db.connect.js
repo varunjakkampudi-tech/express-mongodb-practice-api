@@ -1,15 +1,14 @@
 const mongoose = require("mongoose");
 
-const connectDB = async () => {
-    try {
-        await mongoose.connect(process.env.MONGODB_URI, {
-            dbName: process.env.DB_NAME
-        });
-        console.log("MongoDB connected");
-    } catch (err) {
-        console.error("MongoDB connection error:", err.message);
-        process.exit(1);
+async function connectDB() {
+    const { MONGODB_URI, DB_NAME } = process.env;
+    if (!MONGODB_URI || !DB_NAME) {
+        throw new Error("Set MONGODB_URI and DB_NAME before starting the lab.");
     }
-};
+    return mongoose.connect(MONGODB_URI, {
+        dbName: DB_NAME,
+        serverSelectionTimeoutMS: 5000,
+    });
+}
 
 module.exports = connectDB;
