@@ -28,6 +28,9 @@ jobs:
         with:
           node-version: ${{ matrix.node }}
           package-manager-cache: false
+      - name: Reject high or critical lockfile advisories
+        if: matrix.node == 22
+        run: npm audit --package-lock-only --audit-level=high
       - name: Install locked dependencies
         run: npm ci --ignore-scripts --no-audit --no-fund
       - name: Run controller regressions without MongoDB
