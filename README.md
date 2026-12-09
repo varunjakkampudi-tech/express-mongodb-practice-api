@@ -34,6 +34,14 @@ Start with the [route definitions](routes/dbRoute.js), then follow the [controll
 
 ## Demo boundaries
 
+Read, create, and update return only the record ID, username, email, and
+document metadata. Delete still returns the deletion result, not a user
+record. No endpoint returns the sample password or raw database errors.
+Validation errors return `400`, duplicate IDs or usernames return `409`,
+and unexpected datastore failures return a generic `500`.
+
+The sample password remains a teaching fixture, not a secure credential store.
+
 The [request guard](middleware/auth.js) uses a fixed demo token. Do not expose this app on the internet, reuse production credentials, or store real user data.
 
 ## Regression checks
