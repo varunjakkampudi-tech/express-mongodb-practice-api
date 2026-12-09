@@ -7,9 +7,9 @@ const modelPath = require.resolve("../models/User");
 const priorModel = require.cache[modelPath];
 const users = {};
 require.cache[modelPath] = { id: modelPath, filename: modelPath, loaded: true, exports: users };
-let updateUser;
+let getUserById, createUser, updateUser, deleteUser;
 try {
-    ({ updateUser } = require("../controllers/userController"));
+    ({ getUserById, createUser, updateUser, deleteUser } = require("../controllers/userController"));
 } finally {
     if (priorModel) require.cache[modelPath] = priorModel;
     else delete require.cache[modelPath];
@@ -46,4 +46,49 @@ test("update of a missing user still returns HTTP 404", async () => {
 
     assert.equal(res.statusCode, 404);
     assert.deepEqual(res.body, { error: "User not found" });
+});
+
+test("read, create and update return only documented public user fields", async () => {
+    const synthetic = {
+        _id: "opaque-record-id", __v: 0, id: 4, username: "example",
+        email: "sample@example.test", password: "fixture-123", internalMetadata: "not public"
+    };
+    const expected = {
+        _id: synthetic._id, __v: 0, id: 4, username: "example", email: "sample@example.test"
+    };
+    const document = { toObject() { return synthetic; } };
+    users.findOne = users.create = users.findOneAndUpdate = async () => document;
+    for (const [handler, status] of [[getUserById, 200], [createUser, 201], [updateUser, 200]]) {
+        const res = response();
+        await handler({ params: { id: "4" }, body: synthetic }, res);
+        assert.equal(res.statusCode, status);
+        assert.deepEqual(res.body, expected);
+        assert.equal(synthetic.password, "fixture-123", "serialization must not mutate stored data");
+    }
+});
+
+test("datastore failures return stable public errors without internal text", async () => {
+    const req = { params: { id: "4" }, body: {} };
+    const syntheticDetail = "Synthetic private database details";
+    const cases = [
+        [users, "findOne", getUserById, new Error(syntheticDetail), 500, "Unable to process the user request"],
+        [users, "create", createUser, Object.assign(new Error(syntheticDetail), { code: 11000 }), 409, "A user with those details already exists"],
+        [users, "findOneAndUpdate", updateUser, Object.assign(new Error(syntheticDetail), { name: "ValidationError" }), 400, "Invalid user data"],
+        [users, "deleteOne", deleteUser, Object.assign(new Error(syntheticDetail), { name: "CastError" }), 400, "Invalid user data"]
+    ];
+    for (const [model, method, handler, error, status, message] of cases) {
+        model[method] = async () => { throw error; };
+        const res = response();
+        await handler(req, res);
+        assert.equal(res.statusCode, status);
+        assert.deepEqual(res.body, { error: message });
+    }
+});
+
+test("delete preserves the documented deletion result, not a user document", async () => {
+    users.deleteOne = async () => ({ acknowledged: true, deletedCount: 1 });
+    const res = response();
+    await deleteUser({ params: { id: "4" } }, res);
+    assert.equal(res.statusCode, 200);
+    assert.deepEqual(res.body, { acknowledged: true, deletedCount: 1 });
 });

@@ -1,5 +1,24 @@
 const User = require("../models/User");
 
+const PUBLIC_USER_FIELDS = ["_id", "__v", "id", "username", "email", "createdAt", "updatedAt"];
+
+function publicUser(document) {
+    const data = typeof document.toObject === "function" ? document.toObject() : document;
+    return Object.fromEntries(
+        PUBLIC_USER_FIELDS.filter((key) => Object.hasOwn(data, key)).map((key) => [key, data[key]])
+    );
+}
+
+function sendUserError(res, error) {
+    if (error?.code === 11000) {
+        return res.status(409).json({ error: "A user with those details already exists" });
+    }
+    if (error?.name === "ValidationError" || error?.name === "CastError") {
+        return res.status(400).json({ error: "Invalid user data" });
+    }
+    return res.status(500).json({ error: "Unable to process the user request" });
+}
+
 const getUserById = async (req, res) => {
     try {
         const { id } = req.params;
@@ -9,18 +28,18 @@ const getUserById = async (req, res) => {
             return res.status(404).json({ error: "User not found" });
         }
 
-        res.status(200).json(user);
+        res.status(200).json(publicUser(user));
     } catch (err) {
-        res.status(400).json({ error: err.message });
+        sendUserError(res, err);
     }
 };
 
 const createUser = async (req, res) => {
     try {
         const user = await User.create(req.body);
-        res.status(201).json(user);
+        res.status(201).json(publicUser(user));
     } catch (err) {
-        res.status(400).json({ error: err.message });
+        sendUserError(res, err);
     }
 };
 
@@ -40,9 +59,9 @@ const updateUser = async (req, res) => {
             return res.status(404).json({ error: "User not found" });
         }
 
-        res.status(200).json(user);
+        res.status(200).json(publicUser(user));
     } catch (err) {
-        res.status(400).json({ error: err.message });
+        sendUserError(res, err);
     }
 };
 
@@ -52,7 +71,7 @@ const deleteUser = async (req, res) => {
         const user = await User.deleteOne({ "id": id});
         res.status(200).json(user);
     } catch (err) {
-        res.status(400).json({ error: err.message });
+        sendUserError(res, err);
     }
 };
 
