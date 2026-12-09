@@ -46,6 +46,11 @@ The [request guard](middleware/auth.js) uses a fixed demo token. Do not expose t
 
 ## Regression checks
 
+CI also checks the committed npm lockfile and fails on new high or critical
+advisories. To check it locally without running dependency scripts, use
+`npm audit --package-lock-only --audit-level=high`. This threshold does not
+clear lower-severity findings or make the teaching API production-ready.
+
 Run `npm test` to verify that updates return HTTP 200 with the saved user and
 that updating a missing ID returns HTTP 404. These tests stub the database. Startup tests cover database gating and the real local status route.
 For a smoke test with a disposable MongoDB database, exercise the running
