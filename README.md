@@ -7,7 +7,7 @@ An Express 5 practice API for following a user record from an HTTP request to Mo
 1. Install Node.js 20.19 or newer and make a disposable MongoDB database available.
 2. Run `npm ci` in the repository root.
 3. Copy [`.env.example`](.env.example) to `.env`: use `Copy-Item .env.example .env` in PowerShell or `cp .env.example .env` in Bash. Set `MONGODB_URI` and `DB_NAME` for the disposable database. Keep the real `.env` out of Git.
-4. Run `npm start`. Nodemon starts the lab at `http://127.0.0.1:8002` only after the initial MongoDB connection succeeds. It exits the server process if settings are missing or the database is unavailable.
+4. Run `npm start` for the lab (or `npm run dev` for automatic restart with Node's built-in watch mode). It listens at `http://127.0.0.1:8002` only after the initial MongoDB connection succeeds. It exits the server process if settings are missing or the database is unavailable.
 5. Run `curl http://127.0.0.1:8002/` (or `curl.exe` in PowerShell) and expect `server is running`. This confirms HTTP startup, not ongoing database health.
 
 ## Request flow
@@ -52,6 +52,6 @@ advisories. To check it locally without running dependency scripts, use
 clear lower-severity findings or make the teaching API production-ready.
 
 Run `npm test` to verify that updates return HTTP 200 with the saved user and
-that updating a missing ID returns HTTP 404. These tests stub the database. Startup tests cover database gating and the real local status route.
+that updating a missing ID returns HTTP 404. These tests stub the database. Startup tests cover database gating and the real local status route. CI also starts a dedicated MongoDB container on a non-default port and checks real HTTP CRUD, persistence, duplicate handling, and redaction against a fresh random database.
 For a smoke test with a disposable MongoDB database, exercise the running
 `PUT /db/:id` route with a synthetic user and confirm its update via GET.
