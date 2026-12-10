@@ -10,6 +10,11 @@ An Express 5 practice API for following a user record from an HTTP request to Mo
 4. Run `npm start` for the lab (or `npm run dev` for automatic restart with Node's built-in watch mode). It listens at `http://127.0.0.1:8002` only after the initial MongoDB connection succeeds. It exits the server process if settings are missing or the database is unavailable.
 5. Run `curl http://127.0.0.1:8002/` (or `curl.exe` in PowerShell) and expect `server is running`. This confirms HTTP startup, not ongoing database health.
 
+Stop the lab with Ctrl+C. On a handled SIGINT or SIGTERM, it stops accepting
+HTTP requests and lets active requests finish before disconnecting MongoDB.
+If cleanup exceeds five seconds, the process exits with a nonzero status.
+System-level force termination does not run this cleanup.
+
 ## Request flow
 
 ```mermaid
@@ -52,6 +57,6 @@ advisories. To check it locally without running dependency scripts, use
 clear lower-severity findings or make the teaching API production-ready.
 
 Run `npm test` to verify that updates return HTTP 200 with the saved user and
-that updating a missing ID returns HTTP 404. These tests stub the database. Startup tests cover database gating and the real local status route. CI also starts a dedicated MongoDB container on a non-default port and checks real HTTP CRUD, persistence, duplicate handling, and redaction against a fresh random database.
+that updating a missing ID returns HTTP 404. These tests stub the database. Startup tests cover database gating and the real local status route. CLI tests also use a real loopback HTTP listener and a synthetic MongoDB connection to verify signal handling and shutdown. CI also starts a dedicated MongoDB container on a non-default port and checks real HTTP CRUD, persistence, duplicate handling, and redaction against a fresh random database.
 For a smoke test with a disposable MongoDB database, exercise the running
 `PUT /db/:id` route with a synthetic user and confirm its update via GET.

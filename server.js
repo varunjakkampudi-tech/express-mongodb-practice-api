@@ -30,13 +30,52 @@ async function startServer({ connect = connectDB, port = PORT } = {}) {
 
 if (require.main === module) {
     require("dotenv").config({ quiet: true });
-    startServer().then(() => {
-        console.log(`MongoDB connected; open http://${HOST}:${PORT}/`);
-    }).catch(async () => {
+    const mongoose = require("mongoose");
+    let stopping = false;
+
+    const startup = startServer();
+    function stop() {
+        if (stopping) return;
+        stopping = true;
+
+        const deadline = setTimeout(() => {
+            console.error("The lab did not shut down within 5 seconds.");
+            process.exit(1);
+        }, 5000);
+
+        // Stop accepting requests and let active requests finish before closing MongoDB.
+        startup.catch(() => null).then(async (listener) => {
+            try {
+                if (listener) {
+                    await new Promise((resolve, reject) => {
+                        listener.close((error) => error ? reject(error) : resolve());
+                    });
+                }
+            } finally {
+                await mongoose.disconnect();
+            }
+        }).then(() => {
+            clearTimeout(deadline);
+        }, () => {
+            // Avoid exposing driver details or the URI on shutdown as well as startup.
+            console.error("Could not shut down the lab cleanly.");
+            process.exitCode = 1;
+            // Keep the deadline if failed cleanup left handles behind, without keeping the process alive.
+            deadline.unref();
+        });
+    }
+
+    process.on("SIGINT", stop);
+    process.on("SIGTERM", stop);
+
+    startup.then(() => {
+        if (!stopping) console.log(`MongoDB connected; open http://${HOST}:${PORT}/`);
+    }).catch(() => {
+        if (stopping) return;
         // The original exception and the URI may contain configuration details.
         console.error("Could not start the lab. Check the MongoDB settings and loopback port 8002.");
-        await require("mongoose").disconnect().catch(() => {});
         process.exitCode = 1;
+        stop();
     });
 }
 
