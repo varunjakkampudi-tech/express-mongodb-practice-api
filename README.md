@@ -12,6 +12,7 @@ An Express 5 practice API for following a user record from an HTTP request to Mo
 
 Stop the lab with Ctrl+C. On a handled SIGINT or SIGTERM, it stops accepting
 HTTP requests and lets active requests finish before disconnecting MongoDB.
+If startup is still connecting to MongoDB, the HTTP listener never starts.
 If cleanup exceeds five seconds, the process exits with a nonzero status.
 System-level force termination does not run this cleanup.
 

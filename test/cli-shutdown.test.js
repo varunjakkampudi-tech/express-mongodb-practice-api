@@ -49,3 +49,23 @@ test("CLI exits nonzero when HTTP does not close before the deadline", () => {
     assert.match(child.stderr, /did not shut down within 5 seconds/);
     assert.doesNotMatch(child.stdout, /TEST_DB_DISCONNECTED/);
 });
+
+test("CLI does not start listening after an interrupt during MongoDB startup", () => {
+    const child = runCli("SIGINT", "startup-interrupt");
+    assert.equal(child.status, 0, child.stdout + child.stderr);
+    assert.deepEqual(
+        child.stdout.match(/TEST_CONNECT_PENDING|TEST_CONNECT_RESOLVED|TEST_DB_DISCONNECTED|TEST_HTTP_LISTEN_CALLED/g),
+        ["TEST_CONNECT_PENDING", "TEST_CONNECT_RESOLVED", "TEST_DB_DISCONNECTED"]
+    );
+    assert.doesNotMatch(child.stdout, /MongoDB connected/);
+});
+
+test("CLI lets an in-flight loopback HTTP response finish before disconnecting", () => {
+    const child = runCli("SIGTERM", "active-request");
+    assert.equal(child.status, 0, child.stdout + child.stderr);
+    assert.match(child.stdout, /TEST_HTTP_BODY=start-end/);
+    assert.deepEqual(
+        child.stdout.match(/TEST_HTTP_RECEIVED_FIRST_CHUNK|TEST_HTTP_RESPONSE_FINISHED|TEST_HTTP_CLOSED|TEST_DB_DISCONNECTED/g),
+        ["TEST_HTTP_RECEIVED_FIRST_CHUNK", "TEST_HTTP_RESPONSE_FINISHED", "TEST_HTTP_CLOSED", "TEST_DB_DISCONNECTED"]
+    );
+});

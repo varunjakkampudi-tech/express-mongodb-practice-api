@@ -21,8 +21,9 @@ function createApp() {
     return app;
 }
 
-async function startServer({ connect = connectDB, port = PORT } = {}) {
+async function startServer({ connect = connectDB, port = PORT, signal } = {}) {
     await connect();
+    if (signal?.aborted) return null;
     const listener = createApp().listen(port, HOST);
     await once(listener, "listening");
     return listener;
@@ -31,12 +32,11 @@ async function startServer({ connect = connectDB, port = PORT } = {}) {
 if (require.main === module) {
     require("dotenv").config({ quiet: true });
     const mongoose = require("mongoose");
-    let stopping = false;
+    const shutdown = new AbortController();
 
-    const startup = startServer();
     function stop() {
-        if (stopping) return;
-        stopping = true;
+        if (shutdown.signal.aborted) return;
+        shutdown.abort();
 
         const deadline = setTimeout(() => {
             console.error("The lab did not shut down within 5 seconds.");
@@ -68,10 +68,11 @@ if (require.main === module) {
     process.on("SIGINT", stop);
     process.on("SIGTERM", stop);
 
+    const startup = startServer({ signal: shutdown.signal });
     startup.then(() => {
-        if (!stopping) console.log(`MongoDB connected; open http://${HOST}:${PORT}/`);
+        if (!shutdown.signal.aborted) console.log(`MongoDB connected; open http://${HOST}:${PORT}/`);
     }).catch(() => {
-        if (stopping) return;
+        if (shutdown.signal.aborted) return;
         // The original exception and the URI may contain configuration details.
         console.error("Could not start the lab. Check the MongoDB settings and loopback port 8002.");
         process.exitCode = 1;
