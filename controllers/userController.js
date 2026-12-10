@@ -44,11 +44,16 @@ const createUser = async (req, res) => {
 };
 
 const updateUser = async (req, res) => {
+    const { body } = req;
+    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length === 0) {
+        return res.status(400).json({ error: "An update body with at least one field is required" });
+    }
+
     try {
         const { id } = req.params;
         const user = await User.findOneAndUpdate(
             { id },
-            req.body,
+            body,
             {
                 returnDocument: "after",
                 runValidators: true

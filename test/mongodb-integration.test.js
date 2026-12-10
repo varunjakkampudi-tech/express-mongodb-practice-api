@@ -55,6 +55,11 @@ test('disposable MongoDB and loopback Express implement the CRUD teaching contra
     assert.equal(createdUser.username, fixture.username);
     assert.equal(Object.hasOwn(createdUser, 'password'), false);
 
+    const empty = await demo('/4', 'PUT', {});
+    assert.equal(empty.status, 400);
+    assert.deepEqual(await empty.json(), { error: 'An update body with at least one field is required' });
+    assert.deepEqual(await (await demo('/4', 'GET')).json(), createdUser);
+
     const updated = await demo('/4', 'PUT', { email: 'changed@example.test' });
     assert.equal(updated.status, 200);
     assert.equal((await updated.json()).email, 'changed@example.test');

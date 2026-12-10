@@ -42,7 +42,7 @@ test("update of a missing user still returns HTTP 404", async () => {
     users.findOneAndUpdate = async () => null;
 
     const res = response();
-    await updateUser({ params: { id: "99" }, body: {} }, res);
+    await updateUser({ params: { id: "99" }, body: { username: "example" } }, res);
 
     assert.equal(res.statusCode, 404);
     assert.deepEqual(res.body, { error: "User not found" });
@@ -68,7 +68,7 @@ test("read, create and update return only documented public user fields", async 
 });
 
 test("datastore failures return stable public errors without internal text", async () => {
-    const req = { params: { id: "4" }, body: {} };
+    const req = { params: { id: "4" }, body: { username: "example" } };
     const syntheticDetail = "Synthetic private database details";
     const cases = [
         [users, "findOne", getUserById, new Error(syntheticDetail), 500, "Unable to process the user request"],
@@ -91,4 +91,30 @@ test("delete preserves the documented deletion result, not a user document", asy
     await deleteUser({ params: { id: "4" } }, res);
     assert.equal(res.statusCode, 200);
     assert.deepEqual(res.body, { acknowledged: true, deletedCount: 1 });
+});
+
+test("loopback update rejects an absent or empty body before asking the model to save", async (t) => {
+    const { startServer } = require("../server");
+    let modelCalls = 0;
+    users.findOneAndUpdate = async () => {
+        modelCalls++;
+        return { id: 4, username: "example" };
+    };
+    const listener = await startServer({ connect: async () => {}, port: 0 });
+    t.after(() => new Promise((resolve, reject) => {
+        listener.close((error) => error ? reject(error) : resolve());
+    }));
+    const address = listener.address();
+    assert.equal(address.address, "127.0.0.1");
+    const url = `http://127.0.0.1:${address.port}/db/4`;
+    for (const body of [undefined, "{}", "[]"]) {
+        const headers = { authorization: "varun" };
+        if (body !== undefined) headers["Content-Type"] = "application/json";
+        const response = await fetch(url, { method: "PUT", headers, body });
+        assert.equal(response.status, 400);
+        assert.deepEqual(await response.json(), {
+            error: "An update body with at least one field is required"
+        });
+    }
+    assert.equal(modelCalls, 0);
 });
