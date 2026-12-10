@@ -59,5 +59,29 @@ clear lower-severity findings or make the teaching API production-ready.
 
 Run `npm test` to verify that updates return HTTP 200 with the saved user and
 that updating a missing ID returns HTTP 404. These tests stub the database. Startup tests cover database gating and the real local status route. CLI tests also use a real loopback HTTP listener and a synthetic MongoDB connection to verify signal handling and shutdown. CI also starts a dedicated MongoDB container on a non-default port and checks real HTTP CRUD, persistence, duplicate handling, and redaction against a fresh random database.
-For a smoke test with a disposable MongoDB database, exercise the running
-`PUT /db/:id` route with a synthetic user and confirm its update via GET.
+
+### Replay the disposable database contract
+
+The [HTTP contract test](test/mongodb-integration.test.js) starts its own
+Express listener. No separate `npm start` process or demo token setup is
+needed. Without `MONGODB_TEST_PORT`, the test is skipped, not passed.
+
+With a **dedicated, disposable** MongoDB instance already listening only on
+loopback port `45233`, run the following from the repository root:
+
+```bash
+MONGODB_TEST_PORT=45233 node --test test/mongodb-integration.test.js
+```
+
+```powershell
+$previousPort = $env:MONGODB_TEST_PORT
+$env:MONGODB_TEST_PORT = '45233'
+try { node --test test/mongodb-integration.test.js }
+finally { $env:MONGODB_TEST_PORT = $previousPort }
+```
+
+The test constructs its own loopback URL and rejects the standard port
+`27017`; it does not use your lab's `MONGODB_URI` or `DB_NAME`. It creates
+a randomly named fixture database and disconnects **without dropping that
+database**. Discard the dedicated instance and its storage when finished.
+Never point the test at a shared or non-disposable service.
