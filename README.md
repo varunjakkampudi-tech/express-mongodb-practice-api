@@ -21,7 +21,9 @@ System-level force termination does not run this cleanup.
 ```mermaid
 flowchart LR
     Client["Local client"] --> App["Express app"]
-    App --> Router["/db router"]
+    App --> Parser["JSON / form parsing"]
+    Parser -->|valid or no body| Router["/db router"]
+    Parser -->|invalid body| Error["JSON error response"]
     Router --> Guard["Demo request guard"]
     Guard --> Controller["User controller"]
     Controller --> Model["Mongoose User model"]
@@ -44,7 +46,9 @@ Read, create, and update return only the record ID, username, email, and
 document metadata. Delete still returns the deletion result, not a user
 record. No endpoint returns the sample password or raw database errors.
 Validation errors return `400`, duplicate IDs or usernames return `409`,
-and unexpected datastore failures return a generic `500`.
+and unexpected datastore failures return a generic `500`. Before routing, body
+parsers return JSON with `400` for invalid bodies, `413` when the size or form
+parameter limit is exceeded, and `415` for unsupported encodings.
 
 The sample password remains a teaching fixture, not a secure credential store.
 
