@@ -1,6 +1,7 @@
 const { once } = require("node:events");
 const express = require("express");
 const connectDB = require("./db.connect");
+const bodyError = require("./middleware/bodyError");
 const dbRoute = require("./routes/dbRoute");
 
 const HOST = "127.0.0.1";
@@ -10,8 +11,9 @@ function createApp() {
     const app = express();
     app.set("view engine", "ejs");
     app.use(express.json());
-    app.use(express.static("public"));
     app.use(express.urlencoded({ extended: true }));
+    app.use(bodyError);
+    app.use(express.static("public"));
     app.use("/db", dbRoute);
 
     app.get("/", (req, res) => {
