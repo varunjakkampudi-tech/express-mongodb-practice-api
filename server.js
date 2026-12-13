@@ -9,7 +9,6 @@ const PORT = 8002;
 
 function createApp() {
     const app = express();
-    app.set("view engine", "ejs");
     app.use(express.json());
     app.use(express.urlencoded({ extended: true }));
     app.use(bodyError);
