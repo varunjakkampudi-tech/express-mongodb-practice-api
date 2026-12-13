@@ -33,7 +33,7 @@ flowchart LR
 | Method and path | Behavior |
 | --- | --- |
 | `GET /` | Returns a plain-text HTTP smoke check. |
-| `POST /db` | Creates a user and returns the record with HTTP 201. |
+| `POST /db` | Accepts one nonempty user object, creates a user, and returns the record with HTTP 201. Missing, empty, or array bodies return HTTP 400. |
 | `GET /db/:id` | Finds a user by the record's `id` field, not MongoDB's `_id`. Returns 404 when not found. |
 | `PUT /db/:id` | Updates a matching user with schema validation. Returns HTTP 200 with the saved user, or HTTP 404 when not found. |
 | `DELETE /db/:id` | Returns MongoDB's deletion result; inspect `deletedCount` to see whether anything matched. |

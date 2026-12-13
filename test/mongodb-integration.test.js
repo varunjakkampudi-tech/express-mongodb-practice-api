@@ -48,6 +48,12 @@ test('disposable MongoDB and loopback Express implement the CRUD teaching contra
         headers: { authorization: 'varun', 'Content-Type': 'application/json' },
         body: payload ? JSON.stringify(payload) : undefined,
     });
+    for (const payload of [undefined, {}, []]) {
+        const invalid = await demo('', 'POST', payload);
+        assert.equal(invalid.status, 400);
+        assert.deepEqual(await invalid.json(), { error: 'A user body with at least one field is required' });
+    }
+
     const fixture = { id: 4, username: 'fixture', email: 'fixture@example.test', password: 'fixture-only' };
     const created = await demo('', 'POST', fixture);
     assert.equal(created.status, 201);
