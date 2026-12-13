@@ -35,17 +35,26 @@ const getUserById = async (req, res) => {
 };
 
 const createUser = async (req, res) => {
+    const { body } = req;
+    if (!isNonEmptyObject(body)) {
+        return res.status(400).json({ error: "A user body with at least one field is required" });
+    }
+
     try {
-        const user = await User.create(req.body);
+        const user = await User.create(body);
         res.status(201).json(publicUser(user));
     } catch (err) {
         sendUserError(res, err);
     }
 };
 
+function isNonEmptyObject(body) {
+    return body !== null && typeof body === "object" && !Array.isArray(body) && Object.keys(body).length > 0;
+}
+
 const updateUser = async (req, res) => {
     const { body } = req;
-    if (!body || typeof body !== "object" || Array.isArray(body) || Object.keys(body).length === 0) {
+    if (!isNonEmptyObject(body)) {
         return res.status(400).json({ error: "An update body with at least one field is required" });
     }
 

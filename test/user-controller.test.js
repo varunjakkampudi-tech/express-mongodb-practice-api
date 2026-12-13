@@ -118,3 +118,34 @@ test("loopback update rejects an absent or empty body before asking the model to
     }
     assert.equal(modelCalls, 0);
 });
+
+test("loopback create requires a nonempty user object before writing", async (t) => {
+    const { startServer } = require("../server");
+    const writes = [];
+    users.create = async (payload) => {
+        writes.push(payload);
+        return { ...payload, _id: "fixture-created" };
+    };
+    const listener = await startServer({ connect: async () => {}, port: 0 });
+    t.after(() => new Promise((resolve, reject) => {
+        listener.close((error) => error ? reject(error) : resolve());
+    }));
+    const url = `http://127.0.0.1:${listener.address().port}/db`;
+    const send = (body) => fetch(url, {
+        method: "POST",
+        headers: { authorization: "varun", ...(body === undefined ? {} : { "Content-Type": "application/json" }) },
+        body,
+    });
+    for (const body of [undefined, "{}", "[]"]) {
+        const invalid = await send(body);
+        assert.equal(invalid.status, 400);
+        assert.deepEqual(await invalid.json(), { error: "A user body with at least one field is required" });
+    }
+    assert.deepEqual(writes, []);
+
+    const user = { id: 8, username: "fixture", password: "fixture-only" };
+    const created = await send(JSON.stringify(user));
+    assert.equal(created.status, 201);
+    assert.deepEqual(await created.json(), { _id: "fixture-created", id: 8, username: "fixture" });
+    assert.deepEqual(writes, [user]);
+});
