@@ -48,7 +48,11 @@ record. No endpoint returns the sample password or raw database errors.
 Validation errors return `400`, duplicate IDs or usernames return `409`,
 and unexpected datastore failures return a generic `500`. Before routing, body
 parsers return JSON with `400` for invalid bodies, `413` when the size or form
-parameter limit is exceeded, and `415` for unsupported encodings.
+parameter limit is exceeded, and `415` for unsupported encodings. After the
+database router, an unmatched request under `/db` returns `404` with
+`{"error":"Database API route not found"}`. That response is distinct from a
+valid lookup whose user record does not exist. The plain-text root status and
+the router's automatic `OPTIONS` response are unchanged.
 
 The sample password remains a teaching fixture, not a secure credential store.
 
