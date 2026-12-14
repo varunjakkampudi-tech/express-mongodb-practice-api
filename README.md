@@ -45,7 +45,8 @@ Start with the [route definitions](routes/dbRoute.js), then follow the [controll
 Read, create, and update return only the record ID, username, email, and
 document metadata. Delete still returns the deletion result, not a user
 record. No endpoint returns the sample password or raw database errors.
-Validation errors return `400`, duplicate IDs or usernames return `409`,
+Usernames need at least three characters, including at least one non-whitespace
+character. Accepted names are not trimmed. Validation errors return `400`, duplicate IDs or usernames return `409`,
 and unexpected datastore failures return a generic `500`. Before routing, body
 parsers return JSON with `400` for invalid bodies, `413` when the size or form
 parameter limit is exceeded, and `415` for unsupported encodings. After the

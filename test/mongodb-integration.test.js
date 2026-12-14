@@ -55,6 +55,10 @@ test('disposable MongoDB and loopback Express implement the CRUD teaching contra
     }
 
     const fixture = { id: 4, username: 'fixture', email: 'fixture@example.test', password: 'fixture-only' };
+    const blankName = await demo('', 'POST', { ...fixture, username: '   ' });
+    assert.equal(blankName.status, 400);
+    assert.deepEqual(await blankName.json(), { error: 'Invalid user data' });
+
     const created = await demo('', 'POST', fixture);
     assert.equal(created.status, 201);
     const createdUser = await created.json();
@@ -64,6 +68,11 @@ test('disposable MongoDB and loopback Express implement the CRUD teaching contra
     const empty = await demo('/4', 'PUT', {});
     assert.equal(empty.status, 400);
     assert.deepEqual(await empty.json(), { error: 'An update body with at least one field is required' });
+    assert.deepEqual(await (await demo('/4', 'GET')).json(), createdUser);
+
+    const blankUpdate = await demo('/4', 'PUT', { username: '\t\t\t' });
+    assert.equal(blankUpdate.status, 400);
+    assert.deepEqual(await blankUpdate.json(), { error: 'Invalid user data' });
     assert.deepEqual(await (await demo('/4', 'GET')).json(), createdUser);
 
     const updated = await demo('/4', 'PUT', { email: 'changed@example.test' });
