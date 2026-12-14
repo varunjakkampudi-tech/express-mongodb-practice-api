@@ -14,6 +14,9 @@ function createApp() {
     app.use(bodyError);
     app.use(express.static("public"));
     app.use("/db", dbRoute);
+    app.use("/db", (_req, res) => {
+        res.status(404).json({ error: "Database API route not found" });
+    });
 
     app.get("/", (req, res) => {
         res.send("server is running");
